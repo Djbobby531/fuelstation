@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="d-flex justify-content-center align-items-center" style="height:80vh;">
+
+    <div class="card p-5 shadow" style="width:400px; border-radius:16px;">
+        <h4 class="mb-4 text-center">Select Pump Boy</h4>
+
+        <form method="POST">
+
+            <div class="mb-3">
+                <label class="form-label">Pump Boy Name</label>
+                <input type="text"
+                       name="username"
+                       class="form-control"
+                       placeholder="Enter Name"
+                       required>
+            </div>
+
+            <button class="btn btn-primary w-100">
+                Continue
+            </button>
+
+        </form>
+    </div>
+
+</div>
+
+{% endblock %}

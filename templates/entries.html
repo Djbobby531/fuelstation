@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block page_title %}{{ ptype.capitalize() }} Payment{% endblock %}
+{% block content %}
+
+<div class="row justify-content-center">
+<div class="col-lg-7 col-md-9">
+
+<div class="card p-4">
+
+    <div class="d-flex align-items-center gap-3 mb-4">
+        <div style="width:44px;height:44px;background:{% if ptype=='phonepay' %}#dbeafe{% else %}#fef3c7{% endif %};border-radius:12px;display:flex;align-items:center;justify-content:center;">
+            {% if ptype == 'phonepay' %}
+            <i class="fa fa-mobile-screen-button" style="color:#2563eb;font-size:20px;"></i>
+            {% else %}
+            <i class="fa fa-credit-card" style="color:#d97706;font-size:20px;"></i>
+            {% endif %}
+        </div>
+        <div>
+            <div class="fw-bold" style="font-size:16px;">{{ ptype.capitalize() }} Payment</div>
+            <div class="text-muted" style="font-size:13px;">Add one or more transactions</div>
+        </div>
+    </div>
+
+    <form method="POST" onsubmit="return confirmSave(this)">
+
+        <div class="mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fw-semibold" style="font-size:13px;">Entries</span>
+                <button type="button" onclick="addRow()"
+                        class="btn btn-sm btn-outline-primary" style="border-radius:8px; font-size:12px; padding:5px 12px;">
+                    <i class="fa fa-plus me-1"></i> Add Entry
+                </button>
+            </div>
+
+            <div id="entries-container">
+                {% for e in existing_entries %}
+                <div class="entry-row d-flex gap-2 mb-2 align-items-center">
+                    <input name="amount"
+                           class="form-control amt"
+                           type="number" step="0.01"
+                           value="{{ e.amount }}"
+                           placeholder="Amount (₹)"
+                           oninput="calcTotal()">
+                    <input name="time"
+                           class="form-control"
+                           type="time"
+                           value="{{ e.time }}"
+                           placeholder="Time">
+                    <button type="button" class="btn btn-sm btn-outline-danger flex-shrink-0"
+                            style="border-radius:8px; padding:8px 10px;" onclick="removeRow(this)">
+                        <i class="fa fa-times"></i>
+                    </button>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="p-3 rounded-3 mb-4" style="background:linear-gradient(135deg,{% if ptype=='phonepay' %}#2563eb,#1d4ed8{% else %}#d97706,#b45309{% endif %});">
+            <div class="d-flex justify-content-between align-items-center">
+                <span class="text-white fw-semibold">Total</span>
+                <span id="total-display" class="text-white fw-bold" style="font-size:22px;">₹ {{ existing_total }}</span>
+            </div>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button class="btn btn-primary px-4 fw-semibold flex-grow-1">
+                <i class="fa fa-floppy-disk me-2"></i>Save
+            </button>
+            <a href="/calculate" class="btn btn-outline-secondary px-4">
+                <i class="fa fa-arrow-left me-2"></i>Back
+            </a>
+        </div>
+    </form>
+</div>
+
+</div>
+</div>
+
+<script>
+function addRow() {
+    const container = document.getElementById('entries-container');
+    const row = document.createElement('div');
+    row.className = 'entry-row d-flex gap-2 mb-2 align-items-center';
+    row.innerHTML = `
+        <input name="amount" class="form-control amt" type="number" step="0.01"
+               placeholder="Amount (₹)" oninput="calcTotal()">
+        <input name="time" class="form-control" type="time" placeholder="Time">
+        <button type="button" class="btn btn-sm btn-outline-danger flex-shrink-0"
+                style="border-radius:8px; padding:8px 10px;" onclick="removeRow(this)">
+            <i class="fa fa-times"></i>
+        </button>
+    `;
+    container.appendChild(row);
+}
+
+function removeRow(btn) {
+    btn.closest('.entry-row').remove();
+    calcTotal();
+}
+
+function calcTotal() {
+    let total = 0;
+    document.querySelectorAll('.amt').forEach(i => { total += parseFloat(i.value) || 0; });
+    document.getElementById('total-display').innerText = '₹ ' + total.toLocaleString('en-IN');
+}
+
+document.addEventListener('DOMContentLoaded', calcTotal);
+</script>
+
+{% endblock %}

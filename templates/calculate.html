@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+{% block page_title %}Dashboard{% endblock %}
+{% block content %}
+
+{% if request.args.get('msg') == 'deleted' %}
+<script>document.addEventListener("DOMContentLoaded",()=>showToast("Payment deleted successfully", "danger"));</script>
+{% endif %}
+{% if request.args.get('msg') == 'reset' %}
+<script>document.addEventListener("DOMContentLoaded",()=>showToast("Session has been reset"));</script>
+{% endif %}
+
+<!-- ===== CALCULATION FORM ===== -->
+<div class="card p-4 mb-4">
+
+    <div class="d-flex align-items-center gap-3 mb-4">
+        <div style="width:40px;height:40px;background:linear-gradient(135deg,#6366f1,#06b6d4);border-radius:10px;display:flex;align-items:center;justify-content:center;color:white;font-size:18px;">⛽</div>
+        <div>
+            <div class="fw-bold" style="font-size:16px;">Pump Readings</div>
+            <div class="text-muted" style="font-size:13px;">Enter today's meter readings and fuel prices</div>
+        </div>
+    </div>
+
+    <form method="POST">
+        <!-- Prices Row -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <label class="form-label fw-semibold" style="font-size:13px;">
+                    <i class="fa fa-gas-pump me-1 text-primary"></i> No. of Pumps
+                </label>
+                <input class="form-control" name="pumps" type="number" min="1"
+                       value="{{ calc.pumps }}" placeholder="e.g. 3">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label fw-semibold" style="font-size:13px;">
+                    <i class="fa fa-indian-rupee-sign me-1 text-warning"></i> MS Price (₹/L)
+                </label>
+                <input class="form-control" name="ms_price" type="number" step="0.01"
+                       value="{{ calc.ms_price }}" placeholder="e.g. 106.50">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label fw-semibold" style="font-size:13px;">
+                    <i class="fa fa-indian-rupee-sign me-1 text-success"></i> HSD Price (₹/L)
+                </label>
+                <input class="form-control" name="hsd_price" type="number" step="0.01"
+                       value="{{ calc.hsd_price }}" placeholder="e.g. 92.00">
+            </div>
+        </div>
+
+        <!-- Pump Cards -->
+        {% for i in range(calc.pumps) %}
+        <div class="mb-3 p-3 rounded-3" style="background:var(--body-bg); border:1px solid var(--border);">
+            <div class="d-flex align-items-center gap-2 mb-3">
+                <span class="fw-bold" style="font-size:13px; color:var(--text-muted);">PUMP</span>
+                <span style="width:28px;height:28px;background:linear-gradient(135deg,#6366f1,#818cf8);border-radius:8px;display:flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:700;">{{ i+1 }}</span>
+            </div>
+            <div class="row g-2">
+                <div class="col-6 col-md-3">
+                    <label class="form-label" style="font-size:12px;font-weight:600;color:var(--text-muted);">MS Start</label>
+                    <input class="form-control" name="ms_start_{{i}}" type="number" step="0.01"
+                           value="{{ calc.readings[i].ms_start }}">
+                </div>
+                <div class="col-6 col-md-3">
+                    <label class="form-label" style="font-size:12px;font-weight:600;color:var(--text-muted);">MS Close</label>
+                    <input class="form-control" name="ms_close_{{i}}" type="number" step="0.01"
+                           value="{{ calc.readings[i].ms_close }}">
+                </div>
+                <div class="col-6 col-md-3">
+                    <label class="form-label" style="font-size:12px;font-weight:600;color:var(--text-muted);">HSD Start</label>
+                    <input class="form-control" name="hsd_start_{{i}}" type="number" step="0.01"
+                           value="{{ calc.readings[i].hsd_start }}">
+                </div>
+                <div class="col-6 col-md-3">
+                    <label class="form-label" style="font-size:12px;font-weight:600;color:var(--text-muted);">HSD Close</label>
+                    <input class="form-control" name="hsd_close_{{i}}" type="number" step="0.01"
+                           value="{{ calc.readings[i].hsd_close }}">
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+
+        <div class="d-flex gap-2 mt-3">
+            <button class="btn btn-primary px-4 fw-semibold">
+                <i class="fa fa-calculator me-2"></i>Calculate
+            </button>
+            <a href="/reset" class="btn btn-outline-danger px-4">
+                <i class="fa fa-rotate-left me-2"></i>Reset
+            </a>
+        </div>
+    </form>
+</div>
+
+<!-- ===== FINANCIAL OVERVIEW ===== -->
+<div class="row g-3 mb-4">
+    <!-- Initial Total -->
+    <div class="col-md-6">
+        <div class="card p-4 h-100" style="border-left:4px solid #6366f1;">
+            <div class="text-muted mb-1" style="font-size:13px; font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">Gross Sales</div>
+            <div class="fw-bold mb-3" style="font-size:32px; color:#6366f1;">₹ {{ calc.initial_total }}</div>
+            {% if calc.pump_details %}
+                {% for pump in calc.pump_details %}
+                <div class="mb-2 p-3 rounded-3" style="background:var(--body-bg); border:1px solid var(--border);">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="fw-semibold" style="font-size:13px;">Pump {{ loop.index }}</span>
+                        <span class="fw-bold text-success" style="font-size:14px;">₹ {{ pump.pump_total }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between text-muted" style="font-size:12px;">
+                        <span>MS: {{ pump.ms_diff }}L × ₹{{ calc.ms_price }}</span>
+                        <span class="fw-semibold" style="color:var(--text);">₹ {{ pump.ms_sale }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between text-muted" style="font-size:12px;">
+                        <span>HSD: {{ pump.hsd_diff }}L × ₹{{ calc.hsd_price }}</span>
+                        <span class="fw-semibold" style="color:var(--text);">₹ {{ pump.hsd_sale }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+            <div class="text-muted text-center py-3" style="font-size:14px;">
+                <i class="fa fa-info-circle me-1"></i> Enter readings and click Calculate
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Payment Breakdown -->
+    <div class="col-md-6">
+        <div class="card p-4 h-100" style="border-left:4px solid #10b981;">
+            <div class="text-muted mb-1" style="font-size:13px; font-weight:600; text-transform:uppercase; letter-spacing:0.5px;">Balance Remaining</div>
+            <div class="fw-bold mb-3" style="font-size:32px; color:#10b981;">₹ {{ current_total }}</div>
+
+            <div class="mb-2 d-flex justify-content-between" style="font-size:13px;">
+                <span class="text-muted">Gross Total</span>
+                <span class="fw-semibold">₹ {{ calc.initial_total }}</span>
+            </div>
+
+            {% for p in calc.payments %}
+            <div class="mb-2 d-flex justify-content-between align-items-center" style="font-size:13px;">
+                <span class="d-flex align-items-center gap-2">
+                    {% if p.type == 'Cash' %}<i class="fa fa-money-bill-wave text-success"></i>
+                    {% elif p.type == 'Phonepay' %}<i class="fa fa-mobile-screen-button text-primary"></i>
+                    {% elif p.type == 'Card' %}<i class="fa fa-credit-card text-warning"></i>
+                    {% elif p.type == 'Credit' %}<i class="fa fa-file-invoice text-danger"></i>
+                    {% else %}<i class="fa fa-receipt text-secondary"></i>{% endif %}
+                    {{ p.type }}
+                </span>
+                <span class="fw-semibold text-danger">− ₹ {{ p.amount }}</span>
+            </div>
+            {% endfor %}
+
+            <hr style="border-color:var(--border); margin:12px 0;">
+            <div class="d-flex justify-content-between fw-bold" style="font-size:15px;">
+                <span>Remaining</span>
+                <span style="color:#10b981;">₹ {{ current_total }}</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== ADD PAYMENT BUTTONS ===== -->
+<div class="card p-4 mb-4">
+    <div class="section-title mb-3">
+        <i class="fa fa-plus-circle me-2 text-primary"></i>Add Payment
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="/payment/cash" class="btn btn-outline-success px-3">
+            <i class="fa fa-money-bill-wave me-2"></i>Cash
+        </a>
+        <a href="/payment/phonepay" class="btn btn-outline-primary px-3">
+            <i class="fa fa-mobile-screen-button me-2"></i>PhonePay
+        </a>
+        <a href="/payment/card" class="btn btn-outline-warning px-3">
+            <i class="fa fa-credit-card me-2"></i>Card
+        </a>
+        <a href="/payment/credit" class="btn btn-outline-danger px-3">
+            <i class="fa fa-file-invoice me-2"></i>Credit
+        </a>
+        <a href="/payment/misc" class="btn btn-outline-secondary px-3">
+            <i class="fa fa-receipt me-2"></i>Misc
+        </a>
+    </div>
+</div>
+
+<!-- ===== PAYMENTS TABLE ===== -->
+<div class="card p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="section-title mb-0">
+            <i class="fa fa-list me-2 text-primary"></i>Payment History
+        </div>
+        {% if calc.payments %}
+        <a href="/summary" class="btn btn-sm btn-primary px-3">
+            <i class="fa fa-chart-bar me-1"></i> View Summary
+        </a>
+        {% endif %}
+    </div>
+
+    {% if calc.payments %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0" style="font-size:14px;">
+            <thead>
+                <tr style="border-bottom:2px solid var(--border);">
+                    <th style="font-weight:600; color:var(--text-muted); text-transform:uppercase; font-size:11px; letter-spacing:0.5px;">Type</th>
+                    <th class="text-end" style="font-weight:600; color:var(--text-muted); text-transform:uppercase; font-size:11px; letter-spacing:0.5px;">Amount</th>
+                    <th class="text-center" style="width:140px; font-weight:600; color:var(--text-muted); text-transform:uppercase; font-size:11px; letter-spacing:0.5px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for p in calc.payments %}
+                <tr>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            {% if p.type == 'Cash' %}
+                            <span style="width:32px;height:32px;background:#d1fae5;border-radius:8px;display:flex;align-items:center;justify-content:center;"><i class="fa fa-money-bill-wave" style="color:#059669;font-size:13px;"></i></span>
+                            {% elif p.type == 'Phonepay' %}
+                            <span style="width:32px;height:32px;background:#dbeafe;border-radius:8px;display:flex;align-items:center;justify-content:center;"><i class="fa fa-mobile-screen-button" style="color:#2563eb;font-size:13px;"></i></span>
+                            {% elif p.type == 'Card' %}
+                            <span style="width:32px;height:32px;background:#fef3c7;border-radius:8px;display:flex;align-items:center;justify-content:center;"><i class="fa fa-credit-card" style="color:#d97706;font-size:13px;"></i></span>
+                            {% elif p.type == 'Credit' %}
+                            <span style="width:32px;height:32px;background:#fee2e2;border-radius:8px;display:flex;align-items:center;justify-content:center;"><i class="fa fa-file-invoice" style="color:#dc2626;font-size:13px;"></i></span>
+                            {% else %}
+                            <span style="width:32px;height:32px;background:#f1f5f9;border-radius:8px;display:flex;align-items:center;justify-content:center;"><i class="fa fa-receipt" style="color:#64748b;font-size:13px;"></i></span>
+                            {% endif %}
+                            <span class="fw-semibold">{{ p.type }}</span>
+                        </div>
+                    </td>
+                    <td class="text-end fw-bold" style="color:#10b981; font-size:15px;">₹ {{ p.amount }}</td>
+                    <td class="text-center">
+                        <a href="/edit/{{ p.id }}" class="btn btn-sm btn-outline-warning me-1" style="border-radius:8px; font-size:12px; padding:4px 10px;">
+                            <i class="fa fa-pen"></i>
+                        </a>
+                        <button onclick="confirmDelete('/delete/{{ p.id }}')"
+                                class="btn btn-sm btn-outline-danger" style="border-radius:8px; font-size:12px; padding:4px 10px;">
+                            <i class="fa fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5 text-muted">
+        <i class="fa fa-wallet" style="font-size:36px; opacity:0.3; display:block; margin-bottom:12px;"></i>
+        <div style="font-size:14px;">No payments added yet. Use the buttons above to add one.</div>
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}

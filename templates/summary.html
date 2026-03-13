@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+{% block page_title %}Daily Summary{% endblock %}
+{% block content %}
+
+{% if request.args.get('msg') == 'sent' %}
+<script>document.addEventListener("DOMContentLoaded",()=>showToast("Email sent successfully!"));</script>
+{% endif %}
+
+<!-- ===== HEADER BANNER ===== -->
+<div class="card mb-4 p-4" style="background:linear-gradient(135deg,#4f46e5,#06b6d4); border:none; color:white;">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+        <div>
+            <div style="font-size:13px; opacity:0.8; text-transform:uppercase; letter-spacing:1px; margin-bottom:4px;">Daily Summary Report</div>
+            <div style="font-size:26px; font-weight:700; margin-bottom:4px;">{{ username }}</div>
+            <div style="font-size:14px; opacity:0.85;">{{ today_date }}</div>
+        </div>
+        <div class="text-end">
+            <div style="font-size:13px; opacity:0.8;">Remaining Balance</div>
+            <div style="font-size:36px; font-weight:800; line-height:1;">₹ {{ current_total }}</div>
+            <div style="font-size:13px; opacity:0.8; margin-top:2px;">of ₹ {{ calc.initial_total }} total</div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== STAT CARDS ===== -->
+{% set ns = namespace(total_paid=0) %}
+{% for p in calc.payments %}{% set ns.total_paid = ns.total_paid + p.amount %}{% endfor %}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card p-3 text-center h-100">
+            <div style="font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.5px; color:var(--text-muted);">Gross Sales</div>
+            <div style="font-size:22px; font-weight:700; color:#6366f1; margin-top:4px;">₹ {{ calc.initial_total }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card p-3 text-center h-100">
+            <div style="font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.5px; color:var(--text-muted);">Total Paid</div>
+            <div style="font-size:22px; font-weight:700; color:#10b981; margin-top:4px;">₹ {{ ns.total_paid }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card p-3 text-center h-100">
+            <div style="font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.5px; color:var(--text-muted);">Remaining</div>
+            <div style="font-size:22px; font-weight:700; color:#f59e0b; margin-top:4px;">₹ {{ current_total }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card p-3 text-center h-100">
+            <div style="font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.5px; color:var(--text-muted);">Pumps</div>
+            <div style="font-size:22px; font-weight:700; color:#8b5cf6; margin-top:4px;">{{ calc.pumps }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== PUMP DETAILS ===== -->
+<div class="card p-4 mb-4">
+    <div class="section-title mb-3">
+        <i class="fa fa-gas-pump me-2 text-primary"></i>Pump-wise Breakdown
+    </div>
+    <div class="row g-3">
+    {% for i in range(calc.pumps) %}
+        {% set ms_diff = calc.readings[i].ms_close - calc.readings[i].ms_start %}
+        {% set hsd_diff = calc.readings[i].hsd_close - calc.readings[i].hsd_start %}
+        {% set ms_sale = ms_diff * calc.ms_price %}
+        {% set hsd_sale = hsd_diff * calc.hsd_price %}
+        {% set pump_total = ms_sale + hsd_sale %}
+        <div class="col-md-6">
+            <div class="p-3 rounded-3 h-100" style="background:var(--body-bg); border:1px solid var(--border); border-left:4px solid #6366f1;">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <span style="width:28px;height:28px;background:linear-gradient(135deg,#6366f1,#818cf8);border-radius:8px;display:flex;align-items:center;justify-content:center;color:white;font-size:12px;font-weight:700;">{{ i+1 }}</span>
+                        <span class="fw-bold" style="font-size:14px;">Pump {{ i+1 }}</span>
+                    </div>
+                    <span class="fw-bold" style="color:#10b981; font-size:16px;">₹ {{ pump_total|round(2) }}</span>
+                </div>
+                <div class="d-flex justify-content-between" style="font-size:13px; margin-bottom:6px;">
+                    <span class="text-muted">MS ({{ ms_diff|round(2) }}L × ₹{{ calc.ms_price }})</span>
+                    <span class="fw-semibold">₹ {{ ms_sale|round(2) }}</span>
+                </div>
+                <div class="d-flex justify-content-between" style="font-size:13px;">
+                    <span class="text-muted">HSD ({{ hsd_diff|round(2) }}L × ₹{{ calc.hsd_price }})</span>
+                    <span class="fw-semibold">₹ {{ hsd_sale|round(2) }}</span>
+                </div>
+            </div>
+        </div>
+    {% endfor %}
+    </div>
+</div>
+
+<!-- ===== PAYMENT DETAILS ===== -->
+<div class="card p-4 mb-4">
+    <div class="section-title mb-3">
+        <i class="fa fa-wallet me-2 text-primary"></i>Payment Details
+    </div>
+
+    {% if not calc.payments %}
+    <div class="text-center py-4 text-muted" style="font-size:14px;">No payments recorded.</div>
+    {% endif %}
+
+    <!-- CASH -->
+    {% set cash = namespace(total=0, rows=[]) %}
+    {% for p in calc.payments if p.type == "Cash" %}{% set cash.total = cash.total + p.amount %}{% endfor %}
+    {% if cash.total > 0 %}
+    <div class="mb-4">
+        <div class="d-flex align-items-center gap-2 mb-2">
+            <span style="background:#d1fae5; color:#059669;" class="badge-type badge">💵 Cash</span>
+            <span class="fw-bold text-success ms-auto">₹ {{ cash.total }}</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm mb-0" style="font-size:13px;">
+                <thead><tr><th>Denomination</th><th>Qty</th><th class="text-end">Total</th></tr></thead>
+                <tbody>
+                {% for p in calc.payments if p.type == "Cash" %}
+                    {% for d in p.denominations %}
+                    <tr>
+                        <td>₹ {{ d.note }}</td>
+                        <td>{{ d.qty }}</td>
+                        <td class="text-end fw-semibold">₹ {{ d.note * d.qty }}</td>
+                    </tr>
+                    {% endfor %}
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- PHONEPAY -->
+    {% set phone = namespace(total=0) %}
+    {% for p in calc.payments if p.type == "Phonepay" %}{% set phone.total = phone.total + p.amount %}{% endfor %}
+    {% if phone.total > 0 %}
+    <div class="mb-4">
+        <div class="d-flex align-items-center gap-2 mb-2">
+            <span style="background:#dbeafe; color:#2563eb;" class="badge-type badge">📱 PhonePay</span>
+            <span class="fw-bold text-primary ms-auto">₹ {{ phone.total }}</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm mb-0" style="font-size:13px;">
+                <thead><tr><th>Amount</th><th class="text-end">Time</th></tr></thead>
+                <tbody>
+                {% for p in calc.payments if p.type == "Phonepay" %}
+                    {% for e in p.entries %}
+                    <tr><td>₹ {{ e.amount }}</td><td class="text-end">{{ e.time }}</td></tr>
+                    {% endfor %}
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- CARD -->
+    {% set card = namespace(total=0) %}
+    {% for p in calc.payments if p.type == "Card" %}{% set card.total = card.total + p.amount %}{% endfor %}
+    {% if card.total > 0 %}
+    <div class="mb-4">
+        <div class="d-flex align-items-center gap-2 mb-2">
+            <span style="background:#fef3c7; color:#d97706;" class="badge-type badge">💳 Card</span>
+            <span class="fw-bold text-warning ms-auto">₹ {{ card.total }}</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm mb-0" style="font-size:13px;">
+                <thead><tr><th>Amount</th><th class="text-end">Time</th></tr></thead>
+                <tbody>
+                {% for p in calc.payments if p.type == "Card" %}
+                    {% for e in p.entries %}
+                    <tr><td>₹ {{ e.amount }}</td><td class="text-end">{{ e.time }}</td></tr>
+                    {% endfor %}
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- CREDIT -->
+    {% set credit = namespace(total=0) %}
+    {% for p in calc.payments if p.type == "Credit" %}{% set credit.total = credit.total + p.amount %}{% endfor %}
+    {% if credit.total > 0 %}
+    <div class="mb-4">
+        <div class="d-flex align-items-center gap-2 mb-2">
+            <span style="background:#fee2e2; color:#dc2626;" class="badge-type badge">📒 Credit</span>
+            <span class="fw-bold text-danger ms-auto">₹ {{ credit.total }}</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm mb-0" style="font-size:13px;">
+                <thead><tr><th>Name</th><th>Bill</th><th class="text-end">Amount</th></tr></thead>
+                <tbody>
+                {% for p in calc.payments if p.type == "Credit" %}
+                <tr>
+                    <td>{{ p.name }}</td>
+                    <td>{{ p.bill }}</td>
+                    <td class="text-end fw-semibold">₹ {{ p.amount }}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- MISC -->
+    {% set misc = namespace(total=0) %}
+    {% for p in calc.payments if p.type == "Misc" %}{% set misc.total = misc.total + p.amount %}{% endfor %}
+    {% if misc.total > 0 %}
+    <div class="mb-2">
+        <div class="d-flex align-items-center gap-2 mb-2">
+            <span style="background:#f1f5f9; color:#64748b;" class="badge-type badge">🧾 Misc</span>
+            <span class="fw-bold text-secondary ms-auto">₹ {{ misc.total }}</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm mb-0" style="font-size:13px;">
+                <thead><tr><th>Reason</th><th class="text-end">Amount</th></tr></thead>
+                <tbody>
+                {% for p in calc.payments if p.type == "Misc" %}
+                <tr>
+                    <td>{{ p.reason }}</td>
+                    <td class="text-end fw-semibold">₹ {{ p.amount }}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- ===== EMAIL / DOWNLOAD ===== -->
+<div class="card p-4">
+    <div class="section-title mb-3">
+        <i class="fa fa-paper-plane me-2 text-primary"></i>Send Summary PDF
+    </div>
+    <form action="/send-summary" method="POST">
+        <div class="row g-2 align-items-end">
+            <div class="col">
+                <label class="form-label" style="font-size:13px; font-weight:600;">Recipient Email</label>
+                <input type="email" name="email" class="form-control"
+                       placeholder="example@gmail.com">
+            </div>
+            <div class="col-auto">
+                <button class="btn btn-primary px-4 fw-semibold">
+                    <i class="fa fa-envelope me-2"></i>Send PDF
+                </button>
+            </div>
+            <div class="col-auto">
+                <button formnovalidate type="submit" formaction="/send-summary" name="email" value=""
+                        class="btn btn-outline-primary px-4">
+                    <i class="fa fa-download me-2"></i>Download
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+{% endblock %}

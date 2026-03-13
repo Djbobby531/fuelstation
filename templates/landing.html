@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>FuelPOS — Fuel Station Management</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', sans-serif;
+            color: white;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* animated blobs */
+        body::before, body::after {
+            content: '';
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.25;
+            animation: float 8s ease-in-out infinite alternate;
+        }
+        body::before {
+            width: 500px; height: 500px;
+            background: #4f46e5;
+            top: -150px; left: -150px;
+        }
+        body::after {
+            width: 400px; height: 400px;
+            background: #06b6d4;
+            bottom: -100px; right: -100px;
+            animation-delay: -4s;
+        }
+        @keyframes float {
+            from { transform: translate(0,0) scale(1); }
+            to   { transform: translate(40px, 40px) scale(1.1); }
+        }
+
+        .glass-card {
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            background: rgba(255,255,255,0.07);
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 24px;
+            padding: 56px 48px;
+            max-width: 560px;
+            width: 100%;
+            position: relative;
+            z-index: 10;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.4);
+        }
+
+        .brand-icon {
+            width: 64px; height: 64px;
+            background: linear-gradient(135deg, #6366f1, #06b6d4);
+            border-radius: 16px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 28px;
+            margin: 0 auto 24px;
+            box-shadow: 0 8px 24px rgba(99,102,241,0.4);
+        }
+
+        .glass-card h1 {
+            font-size: 36px;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 8px;
+            background: linear-gradient(90deg, #fff, #a5b4fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .glass-card .subtitle {
+            text-align: center;
+            color: rgba(255,255,255,0.6);
+            font-size: 15px;
+            margin-bottom: 36px;
+        }
+
+        .form-control {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: white;
+            border-radius: 12px;
+            padding: 14px 18px;
+            font-size: 15px;
+            transition: all 0.2s;
+        }
+        .form-control:focus {
+            background: rgba(255,255,255,0.15);
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99,102,241,0.25);
+            color: white;
+            outline: none;
+        }
+        .form-control::placeholder { color: rgba(255,255,255,0.4); }
+
+        .btn-launch {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #6366f1, #4f46e5);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.25s;
+            box-shadow: 0 6px 20px rgba(99,102,241,0.4);
+            margin-top: 16px;
+        }
+        .btn-launch:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 28px rgba(99,102,241,0.5);
+            background: linear-gradient(135deg, #818cf8, #6366f1);
+        }
+        .btn-launch:active { transform: translateY(0); }
+
+        .features {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 32px;
+            flex-wrap: wrap;
+        }
+
+        .feature-pill {
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 100px;
+            padding: 6px 16px;
+            font-size: 13px;
+            color: rgba(255,255,255,0.7);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .feature-pill i { color: #6ee7b7; }
+    </style>
+</head>
+<body>
+
+<div class="glass-card">
+    <div class="brand-icon">⛽</div>
+    <h1>FuelPOS</h1>
+    <p class="subtitle">Professional fuel station management &amp; daily reporting</p>
+
+    <form action="/start" method="POST">
+        <input type="text"
+               name="username"
+               class="form-control"
+               placeholder="Enter your name (Pump Boy)"
+               required
+               autocomplete="off">
+        <button type="submit" class="btn-launch">
+            <i class="fa fa-rocket me-2"></i> Launch Dashboard
+        </button>
+    </form>
+
+    <div class="features">
+        <span class="feature-pill"><i class="fa fa-check-circle"></i> Real-Time Calc</span>
+        <span class="feature-pill"><i class="fa fa-check-circle"></i> Multi-Payment</span>
+        <span class="feature-pill"><i class="fa fa-check-circle"></i> PDF Summary</span>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

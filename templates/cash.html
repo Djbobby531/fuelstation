@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block page_title %}Cash Payment{% endblock %}
+{% block content %}
+
+<div class="row justify-content-center">
+<div class="col-lg-6 col-md-8">
+
+<div class="card p-4">
+
+    <div class="d-flex align-items-center gap-3 mb-4">
+        <div style="width:44px;height:44px;background:#d1fae5;border-radius:12px;display:flex;align-items:center;justify-content:center;">
+            <i class="fa fa-money-bill-wave" style="color:#059669;font-size:20px;"></i>
+        </div>
+        <div>
+            <div class="fw-bold" style="font-size:16px;">Cash Payment</div>
+            <div class="text-muted" style="font-size:13px;">Enter quantity for each denomination</div>
+        </div>
+    </div>
+
+    <form method="POST" onsubmit="return confirmSave(this)">
+
+        {% for n in notes %}
+        <div class="d-flex align-items-center gap-3 mb-3 p-3 rounded-3" style="background:var(--body-bg); border:1px solid var(--border);">
+            <div style="width:60px; text-align:center;">
+                <div class="fw-bold" style="font-size:15px; color:var(--text);">₹{{ n }}</div>
+                <div style="font-size:11px; color:var(--text-muted);">note</div>
+            </div>
+            <div class="flex-grow-1">
+                <input type="number"
+                       class="form-control qty"
+                       name="note_{{ n }}"
+                       value="{{ existing.get(n, 0) }}"
+                       min="0"
+                       data-note="{{ n }}"
+                       oninput="calcTotal()"
+                       placeholder="0">
+            </div>
+            <div style="width:90px; text-align:right;">
+                <span id="indiv_{{ n }}" class="fw-bold" style="color:#6366f1; font-size:14px;">₹ 0</span>
+            </div>
+        </div>
+        {% endfor %}
+
+        <div class="p-3 rounded-3 mt-4 mb-4" style="background:linear-gradient(135deg,#6366f1,#4f46e5);">
+            <div class="d-flex justify-content-between align-items-center">
+                <span class="text-white fw-semibold">Total Amount</span>
+                <span id="total-display" class="text-white fw-bold" style="font-size:22px;">₹ 0</span>
+            </div>
+            <input type="hidden" id="total" name="_total_display" value="{{ existing_total }}">
+        </div>
+
+        <div class="d-flex gap-2">
+            <button class="btn btn-primary px-4 fw-semibold flex-grow-1">
+                <i class="fa fa-floppy-disk me-2"></i>Save Payment
+            </button>
+            <a href="/calculate" class="btn btn-outline-secondary px-4">
+                <i class="fa fa-arrow-left me-2"></i>Back
+            </a>
+        </div>
+
+    </form>
+</div>
+
+</div>
+</div>
+
+<script>
+function calcTotal() {
+    let total = 0;
+    document.querySelectorAll('.qty').forEach(input => {
+        const note = parseInt(input.dataset.note);
+        const qty = parseInt(input.value) || 0;
+        const indiv = note * qty;
+        total += indiv;
+        const span = document.getElementById('indiv_' + note);
+        if (span) span.innerText = '₹ ' + indiv.toLocaleString('en-IN');
+    });
+    document.getElementById('total-display').innerText = '₹ ' + total.toLocaleString('en-IN');
+    document.getElementById('total').value = total;
+}
+document.addEventListener('DOMContentLoaded', calcTotal);
+</script>
+
+{% endblock %}
